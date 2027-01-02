@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>PIXEL WORLD</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080b18;color:#fff;font-family:Arial,sans-serif;padding:18px 16px 95px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+.logo{font-size:23px;font-weight:900;color:#a78bfa}
+.avatar{background:#242444;padding:12px;border-radius:15px}
+.balance{background:linear-gradient(120deg,#30206a,#164c70);padding:22px;border-radius:22px;border:1px solid #6250b5}
+small{color:#c3c4db}
+.coins{font-size:34px;font-weight:bold;color:#ffe58a;margin:12px 0}
+h2{font-size:19px;margin:25px 0 15px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.game{background:#151b30;border:1px solid #292e50;border-radius:18px;padding:18px 12px;min-height:110px;text-align:left;color:white;width:100%;font-size:14px}
+.game span{font-size:28px;display:block;margin-bottom:12px}
+.game b{font-size:14px}
+button{cursor:pointer}
+.game:active,.action:active{transform:scale(.96)}
+.wide{background:linear-gradient(110deg,#34236c,#173f69);padding:19px;border-radius:18px;margin-top:14px}
+.page{display:none;animation:show .25s ease}
+.page.active{display:block}
+@keyframes show{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.action{width:100%;padding:15px;border:0;border-radius:13px;background:#7657db;color:white;font-size:15px;font-weight:bold;margin-top:12px}
+input{width:100%;padding:15px;background:#151b30;border:1px solid #44466e;border-radius:12px;color:white;font-size:16px;margin-top:12px}
+.item{background:#151b30;padding:18px;border-radius:15px;margin-top:12px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#111629;border-top:1px solid #282d49;display:flex;justify-content:space-around;padding:12px 3px calc(12px + env(safe-area-inset-bottom))}
+nav button{background:none;border:0;color:#a9acc5;font-size:11px}
+nav span{display:block;font-size:21px;margin-bottom:5px}
+nav button.selected{color:#a78bfa}
+
+
+
+/* TELEGYOU STYLE + CHRISTMAS */
+.wheel-decor{text-align:center;font-size:23px;letter-spacing:7px;margin:12px 0;color:#7df8ff}
+.wheel-area{
+ display:flex;justify-content:center;position:relative;
+ padding:25px 0 32px;margin:0;
+ background:radial-gradient(ellipse,#123d58 0%,#071426 72%);
+ overflow:hidden;border-radius:24px;
+}
+.wheel-frame{
+ position:relative;width:min(82vw,330px);aspect-ratio:1;
+ padding:8px;border-radius:50%;
+ background:linear-gradient(135deg,#29fff0,#087d9e,#55fff0);
+ box-shadow:0 0 12px #22f7ed,0 0 32px #00d9ff88,0 0 0 5px #183a57;
+}
+.wheel-disc{
+ width:100%;height:100%;border-radius:50%;position:relative;overflow:hidden;
+ background:conic-gradient(
+ #d28a16 0deg 45deg,#087e83 45deg 90deg,
+ #b51b62 90deg 135deg,#174fc0 135deg 180deg,
+ #6334db 180deg 225deg,#192c50 225deg 270deg,
+ #7130d7 270deg 315deg,#087f70 315deg 360deg
+ );
+ border:2px solid #65fff4;
+ box-shadow:inset 0 0 22px #0008;
+ transition:transform 4.5s cubic-bezier(.12,.72,.12,1);
+}
+.wheel-disc:before{
+ content:"";position:absolute;inset:0;border-radius:50%;
+ background:repeating-conic-gradient(#ffffff44 0deg 1deg,transparent 1deg 44deg);
+}
+.wheel-disc span{
+ position:absolute;left:50%;top:50%;width:75px;text-align:center;
+ color:#fff;font-size:clamp(14px,4vw,20px);font-weight:900;
+ text-shadow:0 2px 5px #000;
+ transform:translate(-50%,-50%) rotate(var(--a)) translateY(-105px) rotate(var(--b));
+}
+.wheel-disc span:nth-child(1){--a:22.5deg;--b:-22.5deg}
+.wheel-disc span:nth-child(2){--a:67.5deg;--b:-67.5deg}
+.wheel-disc span:nth-child(3){--a:112.5deg;--b:-112.5deg}
+.wheel-disc span:nth-child(4){--a:157.5deg;--b:-157.5deg}
+.wheel-disc span:nth-child(5){--a:202.5deg;--b:-202.5deg}
+.wheel-disc span:nth-child(6){--a:247.5deg;--b:-247.5deg}
+.wheel-disc span:nth-child(7){--a:292.5deg;--b:-292.5deg}
+.wheel-disc span:nth-child(8){--a:337.5deg;--b:-337.5deg}
+.wheel-center{
+ position:absolute;z-index:4;left:50%;top:50%;
+ transform:translate(-50%,-50%);width:72px;height:72px;
+ border-radius:50%;display:flex;flex-direction:column;
+ align-items:center;justify-content:center;
+ color:#ffd94e;font-size:29px;
+ background:radial-gradient(circle at 35% 25%,#16466a,#061528 75%);
+ border:5px solid #29f5df;
+ box-shadow:0 0 15px #00e9ff88;
+}
+.wheel-center small{font-size:10px;color:white;font-weight:900}
+.wheel-pointer{
+ position:absolute;z-index:5;top:-9px;left:50%;
+ transform:translateX(-50%);
+ width:0;height:0;
+ border-left:17px solid transparent;border-right:17px solid transparent;
+ border-top:38px solid #69fff1;
+ filter:drop-shadow(0 0 7px #20fff0);
+}
+.prize-panel{
+ margin:12px 0;padding:16px;border-radius:24px;
+ background:#081626;border:1px solid #263d50;
+}
+.prize-panel h3{margin:0 0 14px;color:#f5fbff}
+.prize-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.prize-grid div{
+ text-align:center;padding:13px 3px;border-radius:15px;
+ background:linear-gradient(145deg,#263a58,#111d32);
+ border:1px solid #50d9e9;color:#fff;font-weight:900;
+ font-size:clamp(11px,3vw,15px);
+}
+.prize-grid small{display:block;margin-top:7px;color:#a8c6d5;font-size:11px}
+#wheel h2{color:#f4fbff;text-shadow:0 0 12px #25dce9}
+.spin-cost{text-align:center;color:#a9c8e8;font-size:14px;margin:14px 0 8px}.spin-cost b{color:#65edff;text-shadow:0 0 10px #00d9ff}
+#spinBtn{
+ background:linear-gradient(100deg,#22e7c6,#24aef4,#8a6cff);
+ color:#061526;border:0;border-radius:35px;
+ font-size:18px;font-weight:900;
+ box-shadow:0 7px 25px #20c9df55;
+}
+
+
+#spinBtn:active{
+transform:translateY(3px);
+box-shadow:0 2px 0 #80551c;
+}
+
+</style>
+</head>
+<body>
+<header>
+<div class="logo">PIXEL WORLD 🎮</div>
+<button class="avatar" onclick="openPage('profile')">👤</button>
+</header>
+
+<section id="home" class="page active">
+<div class="balance">
+<small>ТВОЙ БАЛАНС</small>
+<div class="coins">⭐ <span id="balance">0</span></div>
+<small>Добро пожаловать в Pixel World!</small>
+</div>
+<h2>🎮 Игровой мир</h2>
+<div class="grid">
+<button class="game" onclick="openPage('wheel')"><span>🎡</span><b>Колесо удачи</b></button>
+<button class="game" onclick="openPage('gifts')"><span>🎁</span><b>Подарки</b></button>
+<button class="game" onclick="openPage('games')"><span>🐹</span><b>Мини-игры</b></button>
+<button class="game" onclick="openPage('promo')"><span>🎟️</span><b>Промокоды</b></button>
+<button class="game" onclick="openPage('rating')"><span>🏆</span><b>Рейтинг</b></button>
+<button class="game" onclick="openPage('shop')"><span>🛒</span><b>Магазин</b></button>
+</div>
+<div class="wide"><b>🌟 Ежедневный бонус</b><p>Заходи каждый день за подарками!</p><button class="action" onclick="claimGift()">Забрать подарок</button></div>
+</section>
+
+<section id="profile" class="page">
+<h2>👤 Профиль игрока</h2>
+<div class="item">🎮 Игрок: <b id="username">Игрок</b></div>
+<div class="item">⭐ Баланс: <b id="profileBalance">0</b></div>
+<div class="item">🎁 Получено подарков: <b id="giftsCount">0</b></div>
+</section>
+
+<section id="wheel" class="page">
+<h2>🎡 Колесо удачи</h2>
+<div class="wheel-decor">❄️ ✨ 🎄 ✨ ❄️</div>
+<div class="wheel-area">
+ <div class="wheel-frame">
+  <div class="wheel-pointer"></div>
+  <div class="wheel-disc" id="wheelDisc">
+   <span>300 ⭐</span><span>5 ⭐</span><span>20 ⭐</span><span>Пусто</span>
+   <span>40 ⭐</span><span>10 ⭐</span><span>100 ⭐</span><span>+3</span>
+  </div>
+  <div class="wheel-center">⭐<small>SPIN</small></div>
+ </div>
+</div>
+<div class="prize-panel">
+ <h3>Призы</h3>
+ <div class="prize-grid">
+  <div>300 ⭐<small>1%</small></div><div>100 ⭐<small>3%</small></div>
+  <div>40 ⭐<small>6%</small></div><div>20 ⭐<small>10%</small></div>
+  <div>10 ⭐<small>15%</small></div><div>5 ⭐<small>25%</small></div>
+  <div>Пусто<small>30%</small></div><div>+3 крутки<small>10%</small></div>
+ </div>
+</div>
+<p>Попробуй получить звёзды!</p>
+<p id="freeSpinsInfo" class="spin-cost"></p>
+<p class="spin-cost">🎟️ После бесплатных попыток: <b>20 ⭐</b></p>
+<button class="action" id="spinBtn" onclick="spin()">🎡 КРУТИТЬ КОЛЕСО</button>
+<p id="wheelResult"></p>
+</section>
+
+<section id="gifts" class="page">
+<h2>🎁 Подарки</h2>
+<div class="item">🎁 Ежедневный подарок</div>
+<button class="action" onclick="claimGift()">Получить подарок</button>
+</section>
+
+<section id="games" class="page">
+<h2>🐹 Мини-игры</h2>
+
+<style>
+.hamster-game{background:linear-gradient(160deg,#102b49,#071525);color:white;border-radius:22px;padding:18px;text-align:center;margin:15px 0}
+.hamster-game .coin{font-size:30px;color:#75e9ff;font-weight:900}
+.hamster-game .hamster{font-size:125px;display:block;margin:20px auto;cursor:pointer;user-select:none;transition:transform .08s;filter:drop-shadow(0 10px 15px #0008)}
+.hamster-game .hamster:active{transform:scale(.88)}
+.hamster-game .energy{height:12px;background:#243c50;border-radius:20px;overflow:hidden;margin:12px 0}
+.hamster-game .energy-fill{height:100%;width:100%;background:linear-gradient(90deg,#28d8c0,#83f5ff);transition:width .2s}
+.hamster-game .stats{display:flex;justify-content:space-between;gap:8px;margin:15px 0}
+.hamster-game .stat{background:#ffffff12;border-radius:13px;padding:10px;flex:1}
+.hamster-game .stat b{display:block;font-size:19px;color:#80eaff}
+.hamster-game .level{color:#8cecff;font-weight:bold}
+.hamster-game .tap-button{border:0;border-radius:50%;width:190px;height:190px;background:radial-gradient(circle at 35% 25%,#315d7e,#102b49 70%);box-shadow:0 0 0 8px #ffffff12,0 12px 30px #0008}
+</style>
+
+<div class="hamster-game">
+<div style="font-size:13px;color:#9bbbd0">PIXEL WORLD • HAMSTER TAP</div>
+<div class="coin">🪙 <span id="hamsterCoins">0</span></div>
+<div class="level" id="hamsterLevel">🥉 БРОНЗА • Уровень 1</div>
+<button class="tap-button" onclick="hamsterTap()" aria-label="Тапнуть хомяка">
+<span class="hamster" id="hamsterFace">🐹</span>
+</button>
+<div style="font-size:13px">👆 Нажимай на хомяка • +25 монет</div>
+<div class="stats">
+<div class="stat">⚡ Энергия<b id="hamsterEnergy">1000</b></div>
+<div class="stat">👆 Тапы<b id="hamsterTaps">0</b></div>
+</div>
+<div class="energy"><div class="energy-fill" id="hamsterEnergyFill"></div></div>
+<div style="font-size:12px;color:#a8c4d6">Энергия восстанавливается автоматически</div>
+<div style="margin-top:15px;text-align:left">Следующий уровень</div>
+<div class="energy"><div class="energy-fill" id="hamsterProgress"></div></div>
+<div id="hamsterNext" style="font-size:12px;color:#a8c4d6">До следующего уровня: 1000 монет</div>
+</div>
+
+
+</section>
+
+<section id="promo" class="page">
+<h2>🎟️ Промокоды</h2>
+<p>Введи промокод, чтобы получить награду.</p>
+<input id="promoInput" placeholder="Введи промокод">
+<button class="action" onclick="usePromo()">Активировать</button>
+<p id="promoResult"></p>
+</section>
+
+<section id="rating" class="page">
+<h2>🏆 Рейтинг</h2>
+<div class="item">🥇 Твой результат: <b id="ratingBalance">0</b> ⭐</div>
+<p>Локальный рейтинг пока показывает только твой результат.</p>
+</section>
+
+<section id="shop" class="page">
+<h2>🛒 Магазин</h2>
+<div class="item">🌟 Маленький бонус — 10 ⭐</div>
+<button class="action" onclick="buy(10)">Купить</button>
+<div class="item">💎 Большой бонус — 50 ⭐</div>
+<button class="action" onclick="buy(50)">Купить</button>
+</section>
+
+<nav>
+<button class="selected" onclick="openPage('home',this)"><span>🏠</span>Главная</button>
+<button onclick="openPage('games',this)"><span>🎮</span>Игры</button>
+<button onclick="openPage('rating',this)"><span>🏆</span>Рейтинг</button>
+<button onclick="openPage('profile',this)"><span>👤</span>Профиль</button>
+</nav>
+
+<script>
+const tg=window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
+const saved=JSON.parse(localStorage.getItem('pixelWorld')||'{}');
+let balance=saved.balance||0;
+let hamsterCoins=saved.hamsterCoins||0;
+let hamsterTaps=saved.hamsterTaps||0;
+let hamsterEnergy=Math.min(1000,saved.hamsterEnergy??1000);
+let hamsterEnergyTime=Date.now();
+let freeSpins=saved.freeSpins??3;
+let gifts=saved.gifts||0;
+let lastGift=saved.lastGift||'';
+let used=saved.used||[];
+let busy=false;
+function save(){
+localStorage.setItem('pixelWorld',JSON.stringify({balance,freeSpins,gifts,lastGift,used,hamsterCoins,hamsterTaps,hamsterEnergy}));
+document.getElementById('balance').textContent=balance;
+document.getElementById('profileBalance').textContent=balance;
+document.getElementById('ratingBalance').textContent=balance;
+document.getElementById('giftsCount').textContent=gifts;
+const info=document.getElementById('freeSpinsInfo');
+if(info)info.textContent='🎁 Бесплатных попыток: '+freeSpins;
+}
+function updateHamster(){
+const level=Math.floor(hamsterCoins/1000)+1;
+const progress=hamsterCoins%1000;
+document.getElementById('hamsterCoins').textContent=hamsterCoins.toLocaleString();
+document.getElementById('hamsterTaps').textContent=hamsterTaps.toLocaleString();
+document.getElementById('hamsterEnergy').textContent=Math.floor(hamsterEnergy);
+document.getElementById('hamsterEnergyFill').style.width=(hamsterEnergy/10)+'%';
+document.getElementById('hamsterLevel').textContent=['🥉 БРОНЗА','🥈 СЕРЕБРО','🥇 ЗОЛОТО','💎 ПЛАТИНА'][Math.min(3,Math.floor((level-1)/5))]+' • Уровень '+level;
+document.getElementById('hamsterProgress').style.width=(progress/10)+'%';
+document.getElementById('hamsterNext').textContent='До следующего уровня: '+(1000-progress)+' монет';
+}
+function hamsterTap(){
+if(hamsterEnergy<1)return;
+hamsterEnergy--;
+hamsterCoins+=25;
+hamsterTaps++;
+updateHamster();
+const face=document.getElementById('hamsterFace');
+face.style.transform='scale(.85) rotate(-8deg)';
+setTimeout(()=>face.style.transform='',100);
+save();
+}
+setInterval(()=>{
+if(hamsterEnergy<1000){
+hamsterEnergy=Math.min(1000,hamsterEnergy+1);
+updateHamster();
+save();
+}
+},1000);
+function openPage(id,btn){
+document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+document.querySelectorAll('nav button').forEach(b=>b.classList.remove('selected'));
+if(btn)btn.classList.add('selected');
+}
+updateHamster();
+function claimGift(){
+const today=new Date().toLocaleDateString();
+if(lastGift===today){alert('Ты уже получил подарок сегодня!');return;}
+balance+=10;gifts++;lastGift=today;save();
+alert('🎁 Ты получил 10 звёзд!');
+}
+function spin(){
+if(busy)return;
+if(freeSpins>0){
+freeSpins--;
+}else{
+if(balance<20){
+alert('Недостаточно звёзд! Нужно 20 ⭐');
+return;
+}
+balance-=20;
+}
+save();
+
+busy=true;
+const wheel=document.getElementById('wheelDisc');
+const result=document.getElementById('wheelResult');
+const btn=document.getElementById('spinBtn');
+btn.disabled=true;
+
+const prizes=[
+{value:300,weight:1},
+{value:5,weight:25},
+{value:20,weight:10},
+{value:0,weight:30},
+{value:40,weight:6},
+{value:10,weight:15},
+{value:100,weight:3},
+{value:3,weight:10}
+];
+
+let random=Math.random()*100;
+let i=0;
+for(;i<prizes.length-1;i++){
+random-=prizes[i].weight;
+if(random<0)break;
+}
+
+const prize=prizes[i].value;
+const current=Number(wheel.dataset.rotation||0);
+const target=current+1800+((360-(current+22.5+i*45)%360)%360);
+
+wheel.dataset.rotation=target;
+wheel.style.transform='rotate('+target+'deg)';
+result.textContent='🎡 Колесо вращается...';
+
+setTimeout(()=>{
+if(prize===3){
+freeSpins+=3;
+result.textContent='🎉 Ты выиграл +3 бесплатные крутки!';
+}else if(prize>0){
+balance+=prize;
+result.textContent='🎉 Твой выигрыш: '+prize+' ⭐';
+}else{
+result.textContent='✨ В этот раз пусто. Попробуй ещё!';
+}
+save();
+busy=false;
+btn.disabled=false;
+},4600);
+}
+function guessNumber(){
+const v=Number(document.getElementById('guess').value);
+if(!Number.isInteger(v)||v<1||v>5){alert('Введи число от 1 до 5');return;}
+if(v===Math.floor(Math.random()*5)+1){
+balance+=5;save();
+document.getElementById('guessResult').textContent='🎉 Угадал! +5 ⭐';
+}else document.getElementById('guessResult').textContent='Не угадал. Попробуй ещё!';
+}
+function usePromo(){
+const code=document.getElementById('promoInput').value.trim().toUpperCase();
+if(code==='PIXEL10'&&!used.includes(code)){
+balance+=10;used.push(code);save();
+document.getElementById('promoResult').textContent='🎉 Получено 10 ⭐';
+}else document.getElementById('promoResult').textContent='Промокод неверный или уже использован.';
+}
+function buy(cost){
+if(balance<cost){alert('Недостаточно звёзд!');return;}
+balance-=cost;save();alert('Покупка оформлена!');
+}
+document.getElementById('username').textContent=tg?.initDataUnsafe?.user?.first_name||'Игрок';
+save();
+</script>
+</body>
+</html>

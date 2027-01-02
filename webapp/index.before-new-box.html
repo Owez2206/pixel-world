@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>PIXEL WORLD</title>
+<script src="https://telegram.org/js/telegram-web-app.js">
+// Falling snow on the home page
+(()=>{
+ const canvas=document.getElementById('snowLayer');
+ const ctx=canvas.getContext('2d');
+ let flakes=[];
+ function resize(){
+  canvas.width=window.innerWidth;
+  canvas.height=window.innerHeight;
+  flakes=Array.from({length:65},()=>({
+   x:Math.random()*canvas.width,
+   y:Math.random()*canvas.height,
+   r:1+Math.random()*2.5,
+   speed:.5+Math.random()*1.3,
+   drift:-.35+Math.random()*.7,
+   alpha:.35+Math.random()*.6
+  }));
+ }
+ function draw(){
+  if(document.body.classList.contains('home-active')){
+   ctx.clearRect(0,0,canvas.width,canvas.height);
+   for(const f of flakes){
+    ctx.beginPath();
+    ctx.arc(f.x,f.y,f.r,0,Math.PI*2);
+    ctx.fillStyle=`rgba(255,255,255,${f.alpha})`;
+    ctx.fill();
+    f.y+=f.speed;
+    f.x+=f.drift;
+    if(f.y>canvas.height+5){f.y=-5;f.x=Math.random()*canvas.width}
+    if(f.x>canvas.width+5)f.x=-5;
+    if(f.x< -5)f.x=canvas.width+5;
+   }
+  }
+  requestAnimationFrame(draw);
+ }
+ resize();
+ window.addEventListener('resize',resize);
+ draw();
+})();
+
+
+// PIXEL DRAWING EDITOR
+let pixelColor = '#000000';
+let pixelErase = false;
+const pixelCanvas = document.getElementById('pixelCanvas');
+const pixelCtx = pixelCanvas.getContext('2d');
+pixelCtx.fillStyle = '#ffffff';
+pixelCtx.fillRect(0, 0, 500, 500);
+
+function pixelPaint(e) {
+  const r = pixelCanvas.getBoundingClientRect();
+  const x = Math.floor((e.clientX-r.left)*500/r.width/10)*10;
+  const y = Math.floor((e.clientY-r.top)*500/r.height/10)*10;
+  pixelCtx.fillStyle = pixelErase ? '#ffffff' : pixelColor;
+  pixelCtx.fillRect(x, y, 10, 10);
+}
+pixelCanvas.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  pixelCanvas.setPointerCapture(e.pointerId);
+  pixelPaint(e);
+});
+pixelCanvas.addEventListener('pointermove', e => {
+  if (e.buttons) {
+    e.preventDefault();
+    pixelPaint(e);
+  }
+});
+function pixelClear() {
+  if (!confirm('Очистить весь рисунок?')) return;
+  pixelCtx.fillStyle = '#ffffff';
+  pixelCtx.fillRect(0, 0, 500, 500);
+}
+function pixelSave() {
+  const a = document.createElement('a');
+  a.download = 'pixel-world-drawing.png';
+  a.href = pixelCanvas.toDataURL('image/png');
+  a.click();
+}
+
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080b18;color:#fff;font-family:Arial,sans-serif;padding:18px 16px 95px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+.logo{font-size:23px;font-weight:900;color:#a78bfa}
+.avatar{background:#242444;padding:12px;border-radius:15px}
+.balance{background:linear-gradient(120deg,#30206a,#164c70);padding:22px;border-radius:22px;border:1px solid #6250b5}
+small{color:#c3c4db}
+.coins{font-size:34px;font-weight:bold;color:#ffe58a;margin:12px 0}
+h2{font-size:19px;margin:25px 0 15px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.game{background:#151b30;border:1px solid #292e50;border-radius:18px;padding:18px 12px;min-height:110px;text-align:left;color:white;width:100%;font-size:14px}
+.game span{font-size:28px;display:block;margin-bottom:12px}
+.game b{font-size:14px}
+button{cursor:pointer}
+.game:active,.action:active{transform:scale(.96)}
+.wide{background:linear-gradient(110deg,#34236c,#173f69);padding:19px;border-radius:18px;margin-top:14px}
+.page{display:none;animation:show .25s ease}
+.page.active{display:block}
+@keyframes show{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.action{width:100%;padding:15px;border:0;border-radius:13px;background:#7657db;color:white;font-size:15px;font-weight:bold;margin-top:12px}
+input{width:100%;padding:15px;background:#151b30;border:1px solid #44466e;border-radius:12px;color:white;font-size:16px;margin-top:12px}
+.item{background:#151b30;padding:18px;border-radius:15px;margin-top:12px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#111629;border-top:1px solid #282d49;display:flex;justify-content:space-around;padding:12px 3px calc(12px + env(safe-area-inset-bottom))}
+nav button{background:none;border:0;color:#a9acc5;font-size:11px}
+nav span{display:block;font-size:21px;margin-bottom:5px}
+nav button.selected{color:#a78bfa}
+
+
+
+/* TELEGYOU STYLE + CHRISTMAS */
+.wheel-decor{text-align:center;font-size:17px;letter-spacing:4px;margin:4px 0;color:#7df8ff}
+.wheel-area{
+ display:flex;justify-content:center;position:relative;
+ padding:8px 0 12px;margin:0;
+ background:radial-gradient(ellipse,#123d58 0%,#071426 72%);
+ overflow:hidden;border-radius:24px;
+}
+.wheel-frame{
+ position:relative;width:min(62vw,230px);aspect-ratio:1;
+ padding:5px;border-radius:50%;
+ background:linear-gradient(135deg,#29fff0,#087d9e,#55fff0);
+ box-shadow:0 0 12px #22f7ed,0 0 32px #00d9ff88,0 0 0 5px #183a57;
+}
+.wheel-disc{
+ width:100%;height:100%;border-radius:50%;position:relative;overflow:hidden;
+ background:conic-gradient(
+ #d28a16 0deg 45deg,#087e83 45deg 90deg,
+ #b51b62 90deg 135deg,#174fc0 135deg 180deg,
+ #6334db 180deg 225deg,#192c50 225deg 270deg,
+ #7130d7 270deg 315deg,#087f70 315deg 360deg
+ );
+ border:2px solid #65fff4;
+ box-shadow:inset 0 0 22px #0008;
+ transition:transform 4.5s cubic-bezier(.12,.72,.12,1);
+}
+.wheel-disc:before{
+ content:"";position:absolute;inset:0;border-radius:50%;
+ background:repeating-conic-gradient(#ffffff44 0deg 1deg,transparent 1deg 44deg);
+}
+.wheel-disc span{
+ position:absolute;left:50%;top:50%;width:75px;text-align:center;
+ color:#fff;font-size:clamp(14px,4vw,20px);font-weight:900;
+ text-shadow:0 2px 5px #000;
+ transform:translate(-50%,-50%) rotate(var(--a)) translateY(-73px) rotate(var(--b));
+}
+.wheel-disc span:nth-child(1){--a:22.5deg;--b:-22.5deg}
+.wheel-disc span:nth-child(2){--a:67.5deg;--b:-67.5deg}
+.wheel-disc span:nth-child(3){--a:112.5deg;--b:-112.5deg}
+.wheel-disc span:nth-child(4){--a:157.5deg;--b:-157.5deg}
+.wheel-disc span:nth-child(5){--a:202.5deg;--b:-202.5deg}
+.wheel-disc span:nth-child(6){--a:247.5deg;--b:-247.5deg}
+.wheel-disc span:nth-child(7){--a:292.5deg;--b:-292.5deg}
+.wheel-disc span:nth-child(8){--a:337.5deg;--b:-337.5deg}
+.wheel-center{
+ position:absolute;z-index:4;left:50%;top:50%;
+ transform:translate(-50%,-50%);width:52px;height:52px;
+ border-radius:50%;display:flex;flex-direction:column;
+ align-items:center;justify-content:center;
+ color:#ffd94e;font-size:22px;
+ background:radial-gradient(circle at 35% 25%,#16466a,#061528 75%);
+ border:3px solid #29f5df;
+ box-shadow:0 0 15px #00e9ff88;
+}
+.wheel-center small{font-size:10px;color:white;font-weight:900}
+.wheel-pointer{
+ position:absolute;z-index:5;top:-9px;left:50%;
+ transform:translateX(-50%);
+ width:0;height:0;
+ border-left:17px solid transparent;border-right:17px solid transparent;
+ border-top:27px solid #69fff1;
+ filter:drop-shadow(0 0 7px #20fff0);
+}
+.prize-panel{
+ margin:5px 0;padding:8px;border-radius:16px;
+ background:#081626;border:1px solid #263d50;
+}
+.prize-panel h3{margin:0 0 7px;color:#f5fbff}
+.prize-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.prize-grid div{
+ text-align:center;padding:7px 2px;border-radius:10px;
+ background:linear-gradient(145deg,#263a58,#111d32);
+ border:1px solid #50d9e9;color:#fff;font-weight:900;
+ font-size:clamp(11px,3vw,15px);
+}
+.prize-grid small{display:block;margin-top:3px;color:#a8c6d5;font-size:11px}
+#wheel h2{color:#f4fbff;text-shadow:0 0 12px #25dce9}
+.spin-cost{text-align:center;color:#a9c8e8;font-size:12px;margin:5px 0 3px}.spin-cost b{color:#65edff;text-shadow:0 0 10px #00d9ff}
+#spinBtn{
+ background:linear-gradient(100deg,#22e7c6,#24aef4,#8a6cff);
+ color:#061526;border:0;border-radius:35px;
+ font-size:15px;font-weight:900;
+ box-shadow:0 7px 25px #20c9df55;
+}
+
+
+#spinBtn:active{
+transform:translateY(3px);
+box-shadow:0 2px 0 #80551c;
+}
+
+
+/* PIXEL WORLD — SNOW + BELET VIDEO NAV */
+#snowLayer{
+ position:fixed;inset:0;width:100%;height:100%;
+ pointer-events:none;z-index:10;display:none;
+}
+body.home-active #snowLayer{display:block}
+nav{
+ position:fixed;z-index:20;left:12px;right:12px;bottom:8px;
+ background:rgba(17,22,41,.88);
+ backdrop-filter:blur(20px);
+ -webkit-backdrop-filter:blur(20px);
+ border:1px solid #ffffff20;
+ border-radius:23px;
+ display:flex;justify-content:space-around;
+ padding:9px 4px calc(9px + env(safe-area-inset-bottom));
+ box-shadow:0 8px 30px #0008;
+}
+nav button{
+ flex:1;background:transparent;border:0;
+ color:#969bb8;font-size:11px;font-weight:600;
+ padding:7px 2px;border-radius:16px;
+ transition:all .25s ease;
+}
+nav span{
+ display:block;font-size:22px;margin-bottom:4px;
+ transition:transform .25s ease;
+}
+nav button.selected{
+ color:#fff;
+ background:linear-gradient(145deg,#7657db,#3959a8);
+ box-shadow:0 3px 14px #7657db66;
+}
+nav button.selected span{transform:translateY(-2px) scale(1.12)}
+nav button:active{transform:scale(.92)}
+
+
+/* PIXEL WORLD HOME REDESIGN */
+body{background:radial-gradient(ellipse at 15% 0%,#075b59 0%,transparent 38%),radial-gradient(ellipse at 100% 20%,#142d68 0%,transparent 42%),#050b19;padding:12px 13px 110px}
+.topbar{display:flex;align-items:center;gap:9px;margin:4px 0 20px}
+.top-profile{width:48px;height:48px;border-radius:50%;border:2px solid #35e6d0;background:linear-gradient(145deg,#1a6684,#171b42);font-size:25px}
+.top-name{font-size:15px;font-weight:900;letter-spacing:.5px;flex:1}
+.top-balances{display:flex;gap:6px}
+.top-pill{padding:10px 11px;border:1px solid #ffffff35;border-radius:30px;background:#ffffff17;color:#ffe18a;font-weight:900;white-space:nowrap}
+.pixel-hero{height:245px;border-radius:28px;padding:17px;background:linear-gradient(180deg,#e9dcff 0%,#b9b1d2 42%,#182d50 100%);position:relative;overflow:hidden;color:white;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 8px 25px #0005}
+.pixel-hero:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#fff 1px,transparent 2px),radial-gradient(#36e8f2 3px,transparent 4px),radial-gradient(#a05cff 4px,transparent 5px);background-size:47px 43px,93px 71px,121px 89px;opacity:.65}
+.live-tag,.hero-text{position:relative;z-index:1}
+.live-tag{background:#25253dcc;padding:9px 13px;border-radius:25px;width:max-content;font-size:12px;font-weight:900}
+.hero-text h2{font-size:24px;margin:0 0 7px}
+.hero-text p{margin:0;font-weight:bold;color:#e4efff}
+.promo-banner{margin-top:14px;min-height:112px;padding:17px;border-radius:25px;background:linear-gradient(110deg,#07565d,#06334b);border:2px solid #168b9c;display:flex;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 5px 20px #00d9e522}
+.promo-banner b{display:block;font-size:19px}
+.promo-banner small{display:block;margin-top:8px;color:#c7e9f5;font-weight:bold}
+.promo-art{background:linear-gradient(110deg,#24e8c5,#4bd9ff);color:#042334;padding:15px 10px;border-radius:15px;font-size:17px;font-weight:1000;transform:rotate(-5deg);box-shadow:0 0 18px #24e8c577}
+.hamster-banner{margin-top:15px;padding:18px;border-radius:26px;background:linear-gradient(120deg,#132c4d,#102c48 65%,#173f62);border:1px solid #395b82;display:flex;align-items:center;justify-content:space-between;min-height:205px;overflow:hidden}
+.hamster-banner h2{font-size:23px;margin:12px 0}
+.hamster-banner p{color:#d3e5f4;font-weight:bold;max-width:210px}
+.new-tag{display:inline-block;background:#10182ddd;border:1px solid #65718c;border-radius:20px;padding:7px 12px;color:#ffe18a;font-size:12px;font-weight:900}
+.big-hamster{font-size:100px;filter:drop-shadow(0 0 15px #42dfff);animation:floatHamster 3s ease-in-out infinite}
+@keyframes floatHamster{50%{transform:translateY(-9px)}}
+.mini-pill{display:inline-block;background:#071a2b;border:1px solid #3ad7d0;border-radius:20px;padding:7px 10px;font-weight:900;margin:3px 2px 0 0}
+.home-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:15px}
+.home-card{min-height:210px;border-radius:27px;padding:15px;text-align:left;color:white;border:1px solid #ffffff24;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;overflow:hidden;box-shadow:0 8px 20px #0005}
+.home-card:active,.promo-banner:active,.pixel-hero:active,.hamster-banner:active{transform:scale(.98)}
+.home-card b{font-size:21px}
+.home-card small{font-size:14px;color:#e4e9ff;font-weight:bold}
+.card-art{align-self:center;font-size:66px;filter:drop-shadow(0 5px 10px #0008)}
+.market-card{background:radial-gradient(circle at 50% 45%,#b68a3a,#5d3b26 60%,#261a29)}
+.roulette-card{background:radial-gradient(circle at 50% 48%,#075d75,#102344 65%,#071425)}
+.box-card{background:radial-gradient(circle at 50% 48%,#7744bb,#31185c 70%,#170e31)}
+.advent-card{background:linear-gradient(145deg,#2877f4,#3435a5)}
+.home-rating{margin:15px 0;background:linear-gradient(110deg,#122b48,#172c55);border:1px solid #416b9c}
+.home-rating p{margin-bottom:0;color:#c5d9f0}
+.bottom-nav{position:fixed;z-index:20;bottom:9px;left:12px;right:12px;border:1px solid #38516c;border-radius:28px;background:#07182aee;backdrop-filter:blur(18px);padding:9px 5px calc(9px + env(safe-area-inset-bottom));box-shadow:0 8px 30px #0009}
+.bottom-nav button{flex:1;color:#a9c4d8;font-size:11px;font-weight:700;padding:8px 1px}
+.bottom-nav button span{font-size:27px}
+.bottom-nav button.selected{color:#031b2c;background:linear-gradient(120deg,#36e7c9,#49caff,#9c83ff);border-radius:22px}
+\n
+
+/* WHEEL FIT PHONE SCREEN */
+body:has(#wheel.active){overflow:hidden}
+#wheel.active{
+height:calc(100dvh - 125px);
+overflow:hidden;
+box-sizing:border-box;
+padding:3px 10px 5px;
+display:flex;
+flex-direction:column;
+justify-content:space-evenly;
+gap:0;
+}
+#wheel h2{font-size:19px;margin:2px 0;text-align:center}
+#wheel .wheel-decor{font-size:14px;margin:0}
+#wheel .wheel-area{padding:2px 0;background:transparent;flex:none}
+#wheel .wheel-frame{width:min(60vw,230px);padding:5px}
+#wheel .wheel-disc span{font-size:12px;transform:translate(-50%,-50%) rotate(var(--a)) translateY(-73px) rotate(var(--b))}
+#wheel .wheel-center{width:38px;height:38px;font-size:18px;border-width:2px}
+#wheel .wheel-center small{font-size:7px}
+#wheel .wheel-pointer{border-left-width:11px;border-right-width:11px;border-top-width:19px;top:-5px}
+#wheel .prize-panel{margin:2px 0;padding:5px;border-radius:12px}
+#wheel .prize-panel h3{font-size:13px;margin:0 0 4px}
+#wheel .prize-grid{gap:3px}
+#wheel .prize-grid div{padding:4px 1px;font-size:11px;border-radius:7px}
+#wheel .prize-grid small{font-size:9px;margin-top:1px}
+#wheel>p{font-size:11px;margin:2px 0;text-align:center}
+#wheel .spin-cost{font-size:11px;margin:2px 0}
+#wheel #spinBtn{padding:9px;font-size:14px;margin:2px 0}
+@media(max-height:650px){
+#wheel .wheel-frame{width:min(48vw,185px)}
+#wheel .wheel-disc span{transform:translate(-50%,-50%) rotate(var(--a)) translateY(-58px) rotate(var(--b))}
+}
+
+</style>
+</head>
+<body class="home-active">
+<canvas id="snowLayer"></canvas>
+<header class="topbar">
+ <button class="top-profile" onclick="openPage('profile')">🎮</button>
+ <div class="top-name">PIXEL WORLD</div>
+ <div class="top-balances">
+  <div class="top-pill">⭐ <span id="balance">0</span></div>
+  <div class="top-pill">🐹 <span id="homeHamsterCoins">0</span></div>
+ </div>
+</header>
+
+<section id="home" class="page active">
+
+<div class="pixel-hero" onclick="openPage('pixelDraw')">
+ <div class="live-tag">🔴 LIVE · 500×500</div>
+ <div class="hero-text">
+  <h2>Пиксельная игра</h2>
+  <p>Поле 500×500 · общее для всех</p>
+ </div>
+</div>
+
+<div class="promo-banner" onclick="openPage('promo')">
+ <div><b>🎟️ Ввести промокод</b><small>Звёзды, монеты и подарки по коду</small></div>
+ <div class="promo-art">PROMO ⭐</div>
+</div>
+
+<div class="hamster-banner" onclick="openPage('games')">
+ <div>
+  <span class="new-tag">NEW · ИГРА</span>
+  <h2>Хомяк Пиксель</h2>
+  <p>Тапай, копи 🐹 и поднимайся в топ-40</p>
+  <span class="mini-pill">🐹 <span id="homeHamsterCoins2">0</span></span>
+  <span class="mini-pill">ТЫ В ИГРЕ</span>
+ </div>
+ <div class="big-hamster">🐹</div>
+</div>
+
+<div class="home-grid">
+ <button class="home-card market-card" onclick="openPage('shop')">
+  <span class="new-tag">NEW</span>
+  <div class="card-art">🏅</div>
+  <b>Рынок</b><small>Покупки и обмен</small>
+ </button>
+ <button class="home-card roulette-card" onclick="openPage('wheel')">
+  <span class="new-tag">FREE</span>
+  <div class="card-art">🎡</div>
+  <b>Рулетка</b><small>До 300 ⭐</small>
+ </button>
+ <button class="home-card box-card" onclick="openPage('box')">
+  <span class="new-tag">100 ⭐</span>
+  <div class="card-art">🎁</div>
+  <b>Бокс</b><small>Открывай призы</small>
+ </button>
+ <button class="home-card advent-card" onclick="openPage('gifts')">
+  <span class="new-tag">FREE</span>
+  <div class="card-art">🎄</div>
+  <b>Адвент</b><small>Ежедневные подарки</small>
+ </button>
+</div>
+
+<div class="wide home-rating" onclick="openPage('rating')">
+ <b>🏆 Рейтинг · TOP-100</b>
+ <p>Соревнуйся с другими игроками</p>
+</div>
+
+<button class="action" onclick="openAdminLogin()" style="width:100%;margin:22px 0 12px">
+ ⚙️ АДМИН-ПАНЕЛЬ
+</button>
+
+</section>
+
+<section id="profile" class="page">
+<h2>👤 Профиль игрока</h2>
+<div class="item">🎮 Игрок: <b id="username">Игрок</b></div>
+<div class="item">⭐ Баланс: <b id="profileBalance">0</b></div>
+<div class="item">🎁 Получено подарков: <b id="giftsCount">0</b></div>
+</section>
+
+<section id="wheel" class="page">
+<h2>🎡 Колесо удачи</h2>
+<div class="wheel-decor">❄️ ✨ 🎄 ✨ ❄️</div>
+<div class="wheel-area">
+ <div class="wheel-frame">
+  <div class="wheel-pointer"></div>
+  <div class="wheel-disc" id="wheelDisc">
+   <span>300 ⭐</span><span>5 ⭐</span><span>20 ⭐</span><span>Пусто</span>
+   <span>40 ⭐</span><span>10 ⭐</span><span>100 ⭐</span><span>+3</span>
+  </div>
+  <div class="wheel-center">⭐<small>SPIN</small></div>
+ </div>
+</div>
+<div class="prize-panel">
+ <h3>Призы</h3>
+ <div class="prize-grid">
+  <div>300 ⭐<small>1%</small></div><div>100 ⭐<small>3%</small></div>
+  <div>40 ⭐<small>6%</small></div><div>20 ⭐<small>10%</small></div>
+  <div>10 ⭐<small>15%</small></div><div>5 ⭐<small>25%</small></div>
+  <div>Пусто<small>30%</small></div><div>+3 крутки<small>10%</small></div>
+ </div>
+</div>
+<p>Попробуй получить звёзды!</p>
+<p id="freeSpinsInfo" class="spin-cost"></p>
+<p class="spin-cost">🎟️ После бесплатных попыток: <b>20 ⭐</b></p>
+<button class="action" id="spinBtn" onclick="spin()">🎡 КРУТИТЬ КОЛЕСО · 20 ⭐</button>
+<p id="wheelResult"></p>
+</section>
+
+<section id="gifts" class="page">
+<h2>🎁 Подарки</h2>
+<div class="item">🎁 Ежедневный подарок</div>
+<button class="action" onclick="claimGift()">Получить подарок</button>
+</section>
+
+
+<section id="pixelDraw" class="page">
+<h2>🎨 Пиксельная мастерская</h2>
+<p>Рисуй пальцем на холсте 500×500</p>
+
+<div style="background:#101d32;padding:12px;border-radius:18px;margin:12px 0">
+<canvas id="pixelCanvas" width="500" height="500"
+style="width:100%;max-width:500px;aspect-ratio:1;display:block;background:white;border-radius:8px;touch-action:none;image-rendering:pixelated"></canvas>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin:14px 0">
+<button onclick="pixelColor='#000000';pixelErase=false" style="background:#000;color:white;padding:12px;border-radius:10px">⬛</button>
+<button onclick="pixelColor='#ffffff';pixelErase=false" style="background:white;color:black;padding:12px;border-radius:10px">⬜</button>
+<button onclick="pixelColor='#ff3333';pixelErase=false" style="background:#ff3333;padding:12px;border-radius:10px">　</button>
+<button onclick="pixelColor='#ffcc00';pixelErase=false" style="background:#ffcc00;padding:12px;border-radius:10px">　</button>
+<button onclick="pixelColor='#22cc66';pixelErase=false" style="background:#22cc66;padding:12px;border-radius:10px">　</button>
+<button onclick="pixelColor='#3399ff';pixelErase=false" style="background:#3399ff;padding:12px;border-radius:10px">　</button>
+<button onclick="pixelColor='#9933ff';pixelErase=false" style="background:#9933ff;padding:12px;border-radius:10px">　</button>
+<button onclick="pixelColor='#ff66bb';pixelErase=false" style="background:#ff66bb;padding:12px;border-radius:10px">　</button>
+</div>
+
+<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+<button class="action" onclick="pixelErase=true">🧽 Ластик</button>
+<button class="action" onclick="pixelClear()">🗑 Очистить</button>
+<button class="action" onclick="pixelSave()">💾 Сохранить PNG</button>
+</div>
+<button class="action" style="margin-top:12px" onclick="openPage('home')">← Назад</button>
+</section>
+
+<section id="games" class="page">
+<h2>🐹 Мини-игры</h2>
+
+<style>
+.hamster-game{background:linear-gradient(160deg,#102b49,#071525);color:white;border-radius:22px;padding:18px;text-align:center;margin:15px 0}
+.hamster-game .coin{font-size:30px;color:#75e9ff;font-weight:900}
+.hamster-game .hamster{font-size:125px;display:block;margin:20px auto;cursor:pointer;user-select:none;transition:transform .08s;filter:drop-shadow(0 10px 15px #0008)}
+.hamster-game .hamster:active{transform:scale(.88)}
+.hamster-game .energy{height:12px;background:#243c50;border-radius:20px;overflow:hidden;margin:12px 0}
+.hamster-game .energy-fill{height:100%;width:100%;background:linear-gradient(90deg,#28d8c0,#83f5ff);transition:width .2s}
+.hamster-game .stats{display:flex;justify-content:space-between;gap:8px;margin:15px 0}
+.hamster-game .stat{background:#ffffff12;border-radius:13px;padding:10px;flex:1}
+.hamster-game .stat b{display:block;font-size:19px;color:#80eaff}
+.hamster-game .level{color:#8cecff;font-weight:bold}
+.hamster-game .tap-button{border:0;border-radius:50%;width:190px;height:190px;background:radial-gradient(circle at 35% 25%,#315d7e,#102b49 70%);box-shadow:0 0 0 8px #ffffff12,0 12px 30px #0008}
+
+/* PIXEL BOX */
+#box .box-price{text-align:center;color:#ffe28a;font-weight:900;margin:12px 0 20px}
+#box .box-reel-wrap{position:relative;overflow:hidden;padding:20px 0;background:linear-gradient(130deg,#101b38,#20234b);border:2px solid #b58a37;border-radius:18px;box-shadow:0 0 22px #dba52b33}
+#box .box-reel{overflow:hidden}
+#box .box-track{display:flex;gap:10px;width:max-content;padding:8px 20px}
+#box .box-prize{width:105px;height:120px;flex:none;border:1px solid #55cfff;border-radius:14px;background:linear-gradient(160deg,#254c78,#111d3b);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:30px}
+#box .box-prize b{font-size:13px;color:#ffe18a}
+#box .box-prize small{font-size:11px}
+#box .box-pointer{position:absolute;z-index:3;left:50%;top:0;transform:translateX(-50%);width:0;height:0;border-left:15px solid transparent;border-right:15px solid transparent;border-top:25px solid #ffd34e;filter:drop-shadow(0 0 7px #ffc83d)}
+#box .box-status{text-align:center;margin:15px 0}
+#box #boxSpinBtn{width:100%;background:linear-gradient(100deg,#ffd45b,#f49b35);color:#271700;font-weight:900}
+#box .box-note{text-align:center;color:#9eb2d5;font-size:11px}
+#box .box-track{transition:transform 0.2s linear}
+@keyframes boxRoll{0%{transform:translateX(0)}100%{transform:translateX(-420px)}}
+
+</style>
+
+<div class="hamster-game">
+<div style="font-size:13px;color:#9bbbd0">PIXEL WORLD • HAMSTER TAP</div>
+<div class="coin">🪙 <span id="hamsterCoins">0</span></div>
+<div class="level" id="hamsterLevel">🥉 БРОНЗА • Уровень 1</div>
+<button class="tap-button" onclick="hamsterTap()" aria-label="Тапнуть хомяка">
+<span class="hamster" id="hamsterFace">🐹</span>
+</button>
+<div style="font-size:13px">👆 Нажимай на хомяка • +25 монет</div>
+<div class="stats">
+<div class="stat">⚡ Энергия<b id="hamsterEnergy">1000</b></div>
+<div class="stat">👆 Тапы<b id="hamsterTaps">0</b></div>
+</div>
+<div class="energy"><div class="energy-fill" id="hamsterEnergyFill"></div></div>
+<div style="font-size:12px;color:#a8c4d6">Энергия восстанавливается автоматически</div>
+<div style="margin-top:15px;text-align:left">Следующий уровень</div>
+<div class="energy"><div class="energy-fill" id="hamsterProgress"></div></div>
+<div id="hamsterNext" style="font-size:12px;color:#a8c4d6">До следующего уровня: 1000 монет</div>
+</div>
+
+
+</section>
+
+<section id="promo" class="page">
+<h2>🎟️ Промокоды</h2>
+<p>Введи промокод, чтобы получить награду.</p>
+<input id="promoInput" placeholder="Введи промокод">
+<button class="action" onclick="usePromo()">Активировать</button>
+<p id="promoResult"></p>
+</section>
+
+<section id="rating" class="page">
+<h2>🏆 Глобальный TOP-100</h2>
+<div class="item">🥇 Твои монеты: <b id="ratingBalance">0</b> ⭐</div>
+<div id="leaderboard" class="item">⏳ Загружаем рейтинг...</div>
+<button class="action" onclick="loadLeaderboard()">🔄 Обновить рейтинг</button>
+</section>
+
+<section id="shop" class="page">
+<h2>🛒 Магазин</h2>
+<div class="item">🌟 Маленький бонус — 10 ⭐</div>
+<button class="action" onclick="buy(10)">Купить</button>
+<div class="item">💎 Большой бонус — 50 ⭐</div>
+<button class="action" onclick="buy(50)">Купить</button>
+</section>
+
+
+
+<section id="box" class="page">
+<h2>🎁 PIXEL BOX</h2>
+<div class="box-price">💰 ОДНО ОТКРЫТИЕ — 100 ⭐</div>
+
+<div class="box-reel-wrap">
+<div class="box-pointer"></div>
+<div class="box-reel" id="boxReel">
+<div class="box-track" id="boxTrack">
+<div class="box-prize">🪙<b>1000</b><small>Монеты</small></div>
+<div class="box-prize">💎<b>КРИСТАЛЛ</b><small>Приз</small></div>
+<div class="box-prize">🎟️<b>БИЛЕТ</b><small>Приз</small></div>
+<div class="box-prize">⭐<b>100</b><small>Очки</small></div>
+<div class="box-prize">🏆<b>БОНУС</b><small>Приз</small></div>
+<div class="box-prize">🪙<b>1000</b><small>Монеты</small></div>
+<div class="box-prize">💎<b>КРИСТАЛЛ</b><small>Приз</small></div>
+<div class="box-prize">🎟️<b>БИЛЕТ</b><small>Приз</small></div>
+</div>
+</div>
+</div>
+
+<div id="boxStatus" class="item box-status">🎁 Нажми кнопку, чтобы открыть бокс.</div>
+<button class="action" id="boxSpinBtn" onclick="spinBox()">🎁 ОТКРЫТЬ ЗА 100 ⭐</button>
+<h3>🏆 История выигрышей</h3>
+<div id="boxHistory" class="item">Пока открытий нет.</div>
+<p class="box-note">Оплата игровыми очками Pixel World. Награда за открытие фиксированная: +1000 монет хомяка.</p>
+</section>
+
+
+<section id="adminLogin" class="page">
+<h2>🔐 Вход администратора</h2>
+<div class="item">
+<input id="adminPassword" type="password" placeholder="Введи пароль" autocomplete="off">
+<button class="action" onclick="checkAdminPassword()">ВОЙТИ</button>
+<p id="adminError"></p>
+</div>
+</section>
+
+<section id="adminPanel" class="page">
+<h2>⚙️ Админ-панель</h2>
+<div class="item">👑 Добро пожаловать, администратор!</div>
+<button class="action" onclick="adminLogout()">ВЫЙТИ</button>
+</section>
+
+<nav class="bottom-nav">
+<button class="selected" onclick="openPage('home',this)"><span>⌂</span>Главная</button>
+<button onclick="openPage('gifts',this)"><span>▤</span>Подарки</button>
+<button onclick="openPage('rating',this)"><span>▥</span>Рейтинг</button>
+<button onclick="openPage('games',this)"><span>▦</span>Игры</button>
+<button onclick="openPage('profile',this)"><span>♙</span>Профиль</button>
+</nav>
+
+<script>
+window.addEventListener('error',e=>{
+let box=document.getElementById('jsErrorBox');
+if(!box){
+box=document.createElement('pre');
+box.id='jsErrorBox';
+box.style='position:fixed;z-index:999999;bottom:10px;left:10px;right:10px;background:#600;color:white;padding:12px;white-space:pre-wrap;font-size:12px';
+document.body.appendChild(box);
+}
+box.textContent='ОШИБКА JAVASCRIPT: '+e.message+'\nСтрока: '+e.lineno;
+});
+const supabaseClient=window.supabase?.createClient ? window.supabase.createClient(
+'https://icbvqshvydwkbwzhruph.supabase.co',
+'sb_publishable_b-M2s64Cp7HkryjJyg3Xhg_uzLnpO0_'
+) : null;
+const tg=window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
+const saved=JSON.parse(localStorage.getItem('pixelWorld')||'{}');
+let balance=saved.balance||0;
+let hamsterCoins=saved.hamsterCoins||0;
+let hamsterTaps=saved.hamsterTaps||0;
+let hamsterEnergy=Math.min(1000,saved.hamsterEnergy??1000);
+let hamsterEnergyTime=Date.now();
+let freeSpins=saved.freeSpins??3;
+let gifts=saved.gifts||0;
+let lastGift=saved.lastGift||'';
+let used=saved.used||[];
+let boxDate=saved.boxDate||'';
+let boxHistory=saved.boxHistory||[];
+let boxBusy=false;
+
+let busy=false;
+async function loadLeaderboard(){
+const box=document.getElementById('leaderboard');
+box.textContent='⏳ Загружаем рейтинг...';
+const {data,error}=await supabaseClient
+.from('players')
+.select('player_name,hamster_coins')
+.order('hamster_coins',{ascending:false})
+.limit(100);
+if(error){
+box.textContent='❌ Ошибка загрузки рейтинга: '+error.message;
+return;
+}
+if(!data.length){
+box.textContent='🏆 Пока игроков нет. Стань первым!';
+return;
+}
+box.innerHTML=data.map((p,i)=>`<div style="display:flex;justify-content:space-between;padding:10px;border-bottom:1px solid #292e50"><b>${i+1}. ${String(p.player_name).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</b><span>🐹 ${Number(p.hamster_coins).toLocaleString()}</span></div>`).join('');
+}
+function save(){
+localStorage.setItem('pixelWorld',JSON.stringify({balance,freeSpins,gifts,lastGift,used,hamsterCoins,hamsterTaps,hamsterEnergy,boxDate,boxHistory}));
+document.getElementById('balance').textContent=balance;
+document.getElementById('profileBalance').textContent=balance;
+document.getElementById('ratingBalance').textContent=balance;
+document.getElementById('giftsCount').textContent=gifts;
+const info=document.getElementById('freeSpinsInfo');
+if(info)info.textContent='🎁 Бесплатных попыток: '+freeSpins;
+}
+function updateHamster(){
+const level=Math.floor(hamsterCoins/1000)+1;
+const progress=hamsterCoins%1000;
+document.getElementById('hamsterCoins').textContent=hamsterCoins.toLocaleString();
+const homeCoins=document.getElementById('homeHamsterCoins');if(homeCoins)homeCoins.textContent=hamsterCoins.toLocaleString();
+const homeCoins2=document.getElementById('homeHamsterCoins2');if(homeCoins2)homeCoins2.textContent=hamsterCoins.toLocaleString();
+document.getElementById('hamsterTaps').textContent=hamsterTaps.toLocaleString();
+document.getElementById('hamsterEnergy').textContent=Math.floor(hamsterEnergy);
+document.getElementById('hamsterEnergyFill').style.width=(hamsterEnergy/10)+'%';
+document.getElementById('hamsterLevel').textContent=['🥉 БРОНЗА','🥈 СЕРЕБРО','🥇 ЗОЛОТО','💎 ПЛАТИНА'][Math.min(3,Math.floor((level-1)/5))]+' • Уровень '+level;
+document.getElementById('hamsterProgress').style.width=(progress/10)+'%';
+document.getElementById('hamsterNext').textContent='До следующего уровня: '+(1000-progress)+' монет';
+}
+function hamsterTap(){
+if(hamsterEnergy<1)return;
+hamsterEnergy--;
+hamsterCoins+=25;
+hamsterTaps++;
+updateHamster();
+const face=document.getElementById('hamsterFace');
+face.style.transform='scale(.85) rotate(-8deg)';
+setTimeout(()=>face.style.transform='',100);
+save();
+}
+setInterval(()=>{
+if(hamsterEnergy<1000){
+hamsterEnergy=Math.min(1000,hamsterEnergy+1);
+updateHamster();
+save();
+}
+},1000);
+function openAdminLogin(){
+document.getElementById('adminPassword').value='';
+document.getElementById('adminError').textContent='';
+openPage('adminLogin');
+}
+function checkAdminPassword(){
+const password=document.getElementById('adminPassword').value;
+if(password==='Wertynop2206'){
+openPage('adminPanel');
+}else{
+document.getElementById('adminError').textContent='❌ Неверный пароль!';
+}
+}
+function adminLogout(){
+openPage('home');
+}
+function openPage(id,btn){
+document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+document.querySelectorAll('nav button').forEach(b=>b.classList.remove('selected'));
+if(btn)btn.classList.add('selected');
+document.body.classList.toggle('home-active',id==='home');
+if(id==='rating')loadLeaderboard();
+}
+updateHamster();
+function claimGift(){
+const today=new Date().toLocaleDateString();
+if(lastGift===today){alert('Ты уже получил подарок сегодня!');return;}
+balance+=10;gifts++;lastGift=today;save();
+alert('🎁 Ты получил 10 звёзд!');
+}
+function spin(){
+if(busy)return;
+if(freeSpins>0){
+freeSpins--;
+}else{
+if(balance<20){
+alert('Недостаточно звёзд! Нужно 20 ⭐');
+return;
+}
+balance-=20;
+}
+save();
+
+busy=true;
+const wheel=document.getElementById('wheelDisc');
+const result=document.getElementById('wheelResult');
+const btn=document.getElementById('spinBtn');
+btn.disabled=true;
+
+const prizes=[
+{value:300,weight:1},
+{value:5,weight:25},
+{value:20,weight:10},
+{value:0,weight:30},
+{value:40,weight:6},
+{value:10,weight:15},
+{value:100,weight:3},
+{value:3,weight:10}
+];
+
+let random=Math.random()*100;
+let i=0;
+for(;i<prizes.length-1;i++){
+random-=prizes[i].weight;
+if(random<0)break;
+}
+
+const prize=prizes[i].value;
+const current=Number(wheel.dataset.rotation||0);
+const target=current+1800+((360-(current+22.5+i*45)%360)%360);
+
+wheel.dataset.rotation=target;
+wheel.style.transform='rotate('+target+'deg)';
+result.textContent='🎡 Колесо вращается...';
+
+setTimeout(()=>{
+if(prize===3){
+freeSpins+=3;
+result.textContent='🎉 Ты выиграл +3 бесплатные крутки!';
+}else if(prize>0){
+balance+=prize;
+result.textContent='🎉 Твой выигрыш: '+prize+' ⭐';
+}else{
+result.textContent='✨ В этот раз пусто. Попробуй ещё!';
+}
+save();
+busy=false;
+btn.disabled=false;
+},4600);
+}
+function guessNumber(){
+const v=Number(document.getElementById('guess').value);
+if(!Number.isInteger(v)||v<1||v>5){alert('Введи число от 1 до 5');return;}
+if(v===Math.floor(Math.random()*5)+1){
+balance+=5;save();
+document.getElementById('guessResult').textContent='🎉 Угадал! +5 ⭐';
+}else document.getElementById('guessResult').textContent='Не угадал. Попробуй ещё!';
+}
+function usePromo(){
+const code=document.getElementById('promoInput').value.trim().toUpperCase();
+const result=document.getElementById('promoResult');
+if(code!=='PIXEL10'){
+result.textContent='❌ Неверный промокод.';
+return;
+}
+if(used.includes(code)){
+result.textContent='⚠️ Этот промокод уже использован.';
+return;
+}
+balance+=1000;
+used.push(code);
+save();
+result.textContent='🎉 Получено 1000 ⭐! Твой баланс: '+balance;
+}
+function buy(cost){
+if(balance<cost){alert('Недостаточно звёзд!');return;}
+balance-=cost;save();alert('Покупка оформлена!');
+}
+document.getElementById('username').textContent=tg?.initDataUnsafe?.user?.first_name||'Игрок';
+save();
+
+
+function renderBox(){
+const history=document.getElementById('boxHistory');
+const status=document.getElementById('boxStatus');
+const button=document.getElementById('boxSpinBtn');
+if(!history||!status||!button)return;
+history.innerHTML=boxHistory.length
+?boxHistory.slice(0,10).map(x=>'<div style="padding:9px;border-bottom:1px solid #ffffff18">🎁 '+x.date+' — +'+x.reward+' 🪙</div>').join('')
+:'Пока открытий нет.';
+button.disabled=boxBusy;
+button.textContent=boxBusy?'⏳ ОТКРЫВАЕМ...':'🎁 ОТКРЫТЬ ЗА 100 ⭐';
+if(!boxBusy)status.textContent='🎁 Нажми кнопку, чтобы открыть бокс.';
+}
+function spinBox(){
+if(boxBusy)return;
+if(balance<100){
+document.getElementById('boxStatus').textContent='❌ Нужно 100 игровых очков.';
+return;
+}
+const reel=document.getElementById('boxReel');
+const track=document.getElementById('boxTrack');
+if(!reel||!track||track.children.length<6)return;
+
+boxBusy=true;
+balance-=100;
+save();
+
+track.style.transition='none';
+track.style.transform='translateX(0px)';
+void track.offsetWidth;
+
+const target=track.children[5];
+const offset=target.offsetLeft+target.offsetWidth/2-reel.clientWidth/2;
+
+document.getElementById('boxStatus').textContent='✨ Бокс открывается...';
+renderBox();
+
+requestAnimationFrame(()=>{
+requestAnimationFrame(()=>{
+track.style.transition='transform 0.2s linear';
+track.style.transform='translateX(-'+Math.max(0,offset)+'px)';
+});
+});
+
+setTimeout(()=>{
+balance+=1000;
+boxHistory.unshift({date:new Date().toLocaleString('ru-RU'),reward:1000});
+boxHistory=boxHistory.slice(0,10);
+boxBusy=false;
+save();
+updateHamster();
+renderBox();
+document.getElementById('boxStatus').textContent='🎉 +1000 обычных монет получено!';
+},350);
+}
+renderBox();
+
+
+renderBox();
+</script>
+</body>
+</html>
